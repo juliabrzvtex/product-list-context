@@ -41,6 +41,11 @@ const DEFAULT_STATE: State = {
   sentIds: new Map<string, { position: number }>(),
 }
 
+const createInitialState = (): State => ({
+  nextImpressions: [],
+  sentIds: new Map(),
+})
+
 const ProductListStateContext = createContext<State>(DEFAULT_STATE)
 const ProductListDispatchContext = createContext<Dispatch>((action) => {
   console.error('error in dispatch ', action)
@@ -58,8 +63,8 @@ function productListReducer(state: State, action: ReducerActions): State {
       }
 
       const position = state.sentIds.size + 1
-
-      state.sentIds.set(product.productId, { position })
+      const sentIds = new Map(state.sentIds)
+      sentIds.set(product.productId, { position })
 
       const nextImpressionsFirstPosition =
         state.nextImpressions[0]?.impressionIndex ?? position
@@ -84,6 +89,7 @@ function productListReducer(state: State, action: ReducerActions): State {
       return {
         ...state,
         nextImpressions,
+        sentIds,
       }
     }
 
@@ -114,11 +120,6 @@ function productListReducer(state: State, action: ReducerActions): State {
   }
 }
 
-const initialState: State = {
-  nextImpressions: [],
-  sentIds: new Map(),
-}
-
 interface ProviderProps {
   // Because of this prop you can't use the same context
   // to two different lists (if you want to differentiate both)
@@ -126,7 +127,7 @@ interface ProviderProps {
 }
 
 const ProductListProvider: FC<ProviderProps> = ({ children, listName }) => {
-  const [state, dispatch] = useReducer(productListReducer, initialState)
+  const [state, dispatch] = useReducer(productListReducer, undefined, createInitialState)
 
   useEffect(() => {
     dispatch({ type: 'SET_LIST_NAME', args: { listName } })

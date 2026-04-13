@@ -1,5 +1,4 @@
-import { useEffect, useCallback } from 'react'
-import debounce from 'debounce'
+import { useEffect, useRef } from 'react'
 import { PixelContext } from 'vtex.pixel-manager'
 
 import type { Product, Dispatch } from './ProductListContext'
@@ -42,22 +41,31 @@ const useProductImpression = (): void => {
   const { nextImpressions, listName } = useProductListState()
   const { push } = PixelContext.usePixel()
   const dispatch = useProductListDispatch()
-
-  // we know what we're doing.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedSendImpressionEvents = useCallback(
-    debounce(sendImpressionEvents, 1000, false),
-    []
-  )
+  const latestParamsRef = useRef<ImpressionParams>({
+    push,
+    dispatch,
+    listName,
+    nextImpressions: [],
+  })
 
   useEffect(() => {
-    debouncedSendImpressionEvents({
+    latestParamsRef.current = {
       push,
       dispatch,
       listName,
       nextImpressions,
-    })
-  }, [nextImpressions, debouncedSendImpressionEvents, dispatch, push, listName])
+    }
+  }, [push, dispatch, listName, nextImpressions])
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      sendImpressionEvents(latestParamsRef.current)
+    }, 1000)
+
+    return () => {
+      clearTimeout(timeoutId)
+    }
+  }, [nextImpressions, dispatch, push, listName])
 }
 
 export default useProductImpression
